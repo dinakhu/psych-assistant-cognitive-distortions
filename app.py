@@ -1,4 +1,4 @@
-# app.py — Чистый и современный интерфейс
+# app.py — Чистый и современный интерфейс (Тема: Выгорание)
 import streamlit as st
 import requests
 import json
@@ -7,7 +7,7 @@ import pandas as pd
 from multi_agent_core import run_pipeline
 
 # --- Настройка страницы ---
-st.set_page_config(page_title="AI Психолог", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="AI Психолог: Выгорание", page_icon="🔋", layout="wide")
 
 # --- Загрузка данных ---
 try:
@@ -30,7 +30,7 @@ with st.sidebar:
     
     # Учебный режим
     st.subheader("🎲 Учебный режим")
-    if st.button("Случайное искажение", use_container_width=True):
+    if st.button("Случайный термин", use_container_width=True):
         if glossary:
             random_term = random.choice(list(glossary.keys()))
             st.info(f"**{random_term.capitalize()}**\n\n{glossary[random_term]}")
@@ -43,13 +43,13 @@ with st.sidebar:
         st.rerun()
 
 # --- Основная область ---
-st.title("🧠 Мультиагентный ассистент психолога")
-st.write("Тема: **Когнитивные искажения**")
+st.title("🔋 Мультиагентный ассистент психолога")
+st.write("Тема: **Синдром эмоционального выгорания**")
 st.caption("⚠️ Ассистент не заменяет консультацию специалиста. Ответы носят информационный характер.")
 st.divider()
 
 # --- Создаем 3 вкладки ---
-tab1, tab2, tab3 = st.tabs(["💬 Чат", "📝 Дневник мыслей (КПТ)", "📊 Оценка (Тест)"])
+tab1, tab2, tab3 = st.tabs(["💬 Чат", "📝 Дневник выгорания", "📊 Оценка (Тест)"])
 
 # ==========================================
 # ВКЛАДКА 1: ЧАТ
@@ -60,16 +60,16 @@ with tab1:
 
     # Приветствие и кнопки-примеры
     if len(st.session_state.messages) == 0:
-        st.write("👋 Здравствуйте! Задайте вопрос о когнитивных искажениях, и я помогу вам разобраться.")
+        st.write("👋 Здравствуйте! Задайте вопрос о синдроме эмоционального выгорания, и я помогу вам разобраться.")
         col1, col2, col3 = st.columns(3)
-        if col1.button("Что такое катастрофизация?"): 
-            st.session_state.messages.append({"role": "user", "content": "Что такое катастрофизация?"})
+        if col1.button("Что такое выгорание?"): 
+            st.session_state.messages.append({"role": "user", "content": "Что такое выгорание?"})
             st.rerun()
-        if col2.button("Объясни сверхобобщение"): 
-            st.session_state.messages.append({"role": "user", "content": "Объясни сверхобобщение"})
+        if col2.button("Объясни деперсонализацию"): 
+            st.session_state.messages.append({"role": "user", "content": "Объясни термин деперсонализация"})
             st.rerun()
-        if col3.button("Что такое чтение мыслей?"): 
-            st.session_state.messages.append({"role": "user", "content": "Что такое чтение мыслей?"})
+        if col3.button("Чем опасен дистресс?"): 
+            st.session_state.messages.append({"role": "user", "content": "Чем опасен дистресс?"})
             st.rerun()
 
     # Отображение истории
@@ -93,7 +93,6 @@ with tab1:
             st.divider()
             st.subheader("Результат работы агентов")
             
-            # Три колонки с нативными цветными блоками
             col1, col2, col3 = st.columns(3)
             
             with col1:
@@ -134,23 +133,23 @@ with tab1:
             st.error(f"Ошибка: {e}")
 
 # ==========================================
-# ВКЛАДКА 2: ДНЕВНИК МЫСЛЕЙ
+# ВКЛАДКА 2: ДНЕВНИК ВЫГОРАНИЯ
 # ==========================================
 with tab2:
-    st.subheader("📝 Анализ автоматических мыслей")
-    st.write("Опишите ситуацию, и агенты помогут найти в ваших мыслях когнитивные искажения.")
+    st.subheader("📝 Дневник выгорания")
+    st.write("Опишите ситуацию на работе или учебе, и агенты помогут оценить уровень стресса и найти признаки выгорания.")
     
-    with st.form("thought_diary"):
-        situation = st.text_input("1. Ситуация (Что произошло?)", placeholder="Меня не позвали на обед коллеги.")
-        thought = st.text_input("2. Мысль (Что вы подумали?)", placeholder="Они меня ненавидят.")
-        emotion = st.selectbox("3. Эмоция", ["Тревога", "Грусть", "Злость", "Вина", "Стыд"])
+    with st.form("burnout_diary"):
+        situation = st.text_input("1. Ситуация (Что произошло?)", placeholder="Меня завалили отчетами, я не успеваю сдавать дедлайны.")
+        thought = st.text_input("2. Мысль (Что вы подумали?)", placeholder="Я ни на что не гожусь, я не справлюсь с этим.")
+        emotion = st.selectbox("3. Эмоция", ["Апатия", "Истощение", "Раздражение", "Тревога", "Безразличие"])
         submitted = st.form_submit_button("🧠 Проанализировать")
         
     if submitted:
         if not situation or not thought:
             st.error("Заполните поля «Ситуация» и «Мысль».")
         else:
-            diary_prompt = f"Пациент описывает ситуацию: '{situation}'. Автоматическая мысль: '{thought}'. Эмоция: {emotion}. Найди когнитивные искажения и дай бережный совет."
+            diary_prompt = f"Пациент описывает ситуацию: '{situation}'. У него возникла мысль: '{thought}'. Он испытывает эмоцию: {emotion}. Проанализируй эту ситуацию на предмет признаков эмоционального выгорания и дай бережный совет."
             try:
                 with st.spinner("Анализируем..."):
                     result = run_pipeline(diary_prompt, model)
@@ -170,8 +169,8 @@ with tab2:
                 if use_judge:
                     st.metric("Оценка судьи ⚖️", f"{result['judge']['score']}/10")
                 
-                full_text = f"ДНЕВНИК\nСитуация: {situation}\nМысль: {thought}\nИтог: {result['final']}"
-                st.download_button("📥 Скачать результат (.txt)", data=full_text, file_name="diary.txt")
+                full_text = f"ДНЕВНИК ВЫГОРАНИЯ\nСитуация: {situation}\nМысль: {thought}\nИтог: {result['final']}"
+                st.download_button("📥 Скачать результат (.txt)", data=full_text, file_name="burnout_diary.txt")
             except ConnectionError:
                 st.warning("👋 Это демо-версия. Запустите локально с Ollama.")
             except Exception as e:

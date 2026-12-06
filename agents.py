@@ -25,10 +25,10 @@ def _call_model(messages, model, tools=None):
         raise e
 
 def answer_agent(question: str, model: str) -> dict:
-    # ОБНОВЛЕННЫЙ ПРОМПТ: агент стал более эмпатичным
+    # ПРОМПТ ОБНОВЛЕН ПОД ТЕМУ ВЫГОРАНИЯ
     system_prompt = {
         "role": "system",
-        "content": "Ты — эмпатичный ассистент-психолог. Если пользователь описывает ситуацию, сначала прояви поддержку. Затем объясни, какие когнитивные искажения здесь могут быть. Опирайся на факты из глоссария, используя инструмент lookup_glossary. Не ставь диагнозов."
+        "content": "Ты — эмпатичный ассистент психолога. Если пользователь описывает ситуацию, сначала прояви поддержку. Затем объясни, какие аспекты эмоционального выгорания здесь могут быть (истощение, деперсонализация, редукция достижений). Опирайся на факты из глоссария, используя инструмент lookup_glossary. Не ставь диагнозов."
     }
     messages = [system_prompt, {"role": "user", "content": question}]
     steps = []
@@ -59,7 +59,7 @@ def answer_agent(question: str, model: str) -> dict:
 def critic_agent(question: str, answer: str, model: str) -> str:
     system_prompt = {
         "role": "system",
-        "content": "Ты — строгий критик. Найди ошибки, галлюцинации и слишком категоричные советы в ответе. Сверяй определения терминов с глоссарием, используя инструмент lookup_glossary. Если проблем нет, напиши «Проблем не найдено»."
+        "content": "Ты — строгий критик. Найди ошибки, галлюцинации и слишком категоричные советы в ответе про выгорание. Сверяй определения терминов с глоссарием, используя инструмент lookup_glossary. Если проблем нет, напиши «Проблем не найдено»."
     }
     messages = [system_prompt, {"role": "user", "content": f"Вопрос: {question}\n\nОтвет: {answer}"}]
     for i in range(3):
@@ -80,10 +80,9 @@ def critic_agent(question: str, answer: str, model: str) -> str:
 def corrector_agent(question: str, answer: str, critique: str, model: str) -> str:
     if "Проблем не найдено" in critique:
         return answer
-    # ОБНОВЛЕННЫЙ ПРОМПТ: корректор делает ответ мягче и понятнее
     system_prompt = {
         "role": "system",
-        "content": "Ты — корректор. Перепиши ответ, сделав его более мягким, поддерживающим и понятным для обычного человека. Устрани замечания критика. Не добавляй новых фактов, которых не было в исходном ответе или глоссарии."
+        "content": "Ты — корректор. Перепиши ответ, сделав его более мягким, поддерживающим и понятным для человека с признаками выгорания. Устрани замечания критика. Не добавляй новых фактов, которых не было в исходном ответе или глоссарии."
     }
     messages = [system_prompt, {"role": "user", "content": f"Вопрос: {question}\n\nИсходный ответ: {answer}\n\nЗамечания: {critique}"}]
     data = _call_model(messages, model)
@@ -113,4 +112,3 @@ def judge_agent(question: str, answer: str, final_answer: str, model: str) -> di
         return {"score": score, "reason": result.get("reason", "")}
     except Exception as e:
         return {"score": 0, "reason": f"Ошибка чтения JSON. Сырой ответ: {content}"}
-    
