@@ -31,6 +31,20 @@ TOOLS = [
                 }
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_documents",
+            "description": "Ищет информацию в научных статьях и книгах по выгоранию. Используй, если в глоссарии нет ответа.",
+            "parameters": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                    "query": {"type": "string", "description": "Поисковый запрос, например 'профилактика выгорания'"}
+                }
+            }
+        }
     }
 ]
 
@@ -41,7 +55,7 @@ def lookup_glossary(term: str) -> str:
     try:
         with open("data/glossary.json", "r", encoding="utf-8") as f:
             glossary = json.load(f)
-        return glossary.get(term.strip(), f"Термин «{term}» не найден в глоссарии.")
+        return glossary.get(term.strip().lower(), f"Термин «{term}» не найден в глоссарии.")
     except FileNotFoundError:
         return "Ошибка: файл glossary.json не найден."
     except json.JSONDecodeError:

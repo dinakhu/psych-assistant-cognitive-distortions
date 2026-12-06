@@ -1,10 +1,11 @@
-# app.py — Чистый и современный интерфейс (Тема: Выгорание)
+# app.py — Чистый и современный интерфейс (с RAG)
 import streamlit as st
 import requests
 import json
 import random
 import pandas as pd
 from multi_agent_core import run_pipeline
+from rag_engine import build_database # Импорт для RAG
 
 # --- Настройка страницы ---
 st.set_page_config(page_title="AI Психолог: Выгорание", page_icon="🔋", layout="wide")
@@ -26,6 +27,15 @@ with st.sidebar:
     show_steps = st.checkbox("Показывать шаги Ответчика", value=True)
     use_judge = st.checkbox("Вызывать судью", value=True)
     
+    st.divider()
+    
+    # Кнопка создания RAG-базы
+    st.subheader("📚 База знаний (RAG)")
+    if st.button("Обновить базу знаний", use_container_width=True):
+        with st.spinner("Читаем документы и создаем базу..."):
+            msg = build_database()
+            st.success(msg)
+
     st.divider()
     
     # Учебный режим
@@ -77,7 +87,6 @@ with tab1:
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
             
-            # Если это ответ ассистента, показываем детали работы агентов в раскрывающемся блоке
             if msg["role"] == "assistant" and "result" in msg:
                 res = msg["result"]
                 with st.expander("👀 Посмотреть, как работали агенты"):
@@ -85,6 +94,10 @@ with tab1:
                     with col1:
                         st.markdown("#### 1. 🧠 Ответчик")
                         st.info(res["answer"])
+                        if show_steps and res.get("answer_steps"):
+                            for step in res["answer_steps"]:
+                                for tc in step["tool_calls"]:
+                                    st.caption(f"🔧 Вызван: `{tc['name']}`")
                     with col2:
                         st.markdown("#### 2. 🕵️‍♂️ Критик")
                         if "Проблем не найдено" in res["critique"]:
@@ -112,7 +125,6 @@ with tab1:
             with st.spinner("Агенты работают..."):
                 result = run_pipeline(question, model)
             
-            # Сохраняем итоговый ответ И полный результат для истории
             st.session_state.messages.append({
                 "role": "assistant", 
                 "content": result["final"],
@@ -194,9 +206,8 @@ with tab3:
                         "Корректор изменил": "Да" if res["changed"] else "Нет"
                     })
                 except Exception as e:
-                    # Защита для облачной версии (когда нет Ollama)
                     if "Connection" in str(e) or "Ollama" in str(e):
-                        st.warning("👋 В демо-версии (в облаке) недоступен запуск тестов, так как нет локальной нейросети. Тесты работают при локальном запуске с Ollama.")
+                        st.warning("👋 В демо-версии (в облаке) недоступен запуск тестов. Тесты работают при локальном запуске с Ollama.")
                         break
                     else:
                         st.error(f"Ошибка: {e}")
