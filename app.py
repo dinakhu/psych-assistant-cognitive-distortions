@@ -76,6 +76,28 @@ with tab1:
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
+            
+            # Если это ответ ассистента, показываем детали работы агентов в раскрывающемся блоке
+            if msg["role"] == "assistant" and "result" in msg:
+                res = msg["result"]
+                with st.expander("👀 Посмотреть, как работали агенты"):
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.markdown("#### 1. 🧠 Ответчик")
+                        st.info(res["answer"])
+                    with col2:
+                        st.markdown("#### 2. 🕵️‍♂️ Критик")
+                        if "Проблем не найдено" in res["critique"]:
+                            st.success("Проблем не найдено")
+                        else:
+                            st.warning(res["critique"])
+                    with col3:
+                        st.markdown("#### 3. 🩺 Корректор")
+                        st.success(res["final"])
+                    
+                    if use_judge:
+                        st.metric("Оценка судьи ⚖️", f"{res['judge']['score']}/10")
+                        st.caption(f"*{res['judge']['reason']}*")
 
     # Поле ввода
     if prompt := st.chat_input("Ваш вопрос:"):
@@ -90,41 +112,12 @@ with tab1:
             with st.spinner("Агенты работают..."):
                 result = run_pipeline(question, model)
             
-            st.divider()
-            st.subheader("Результат работы агентов")
-            
-            col1, col2, col3 = st.columns(3)
-            
-            with col1:
-                st.markdown("#### 1. 🧠 Ответчик")
-                st.info(result["answer"])
-                if show_steps and result["answer_steps"]:
-                    with st.expander("🔧 Показать шаги"):
-                        for step in result["answer_steps"]:
-                            for tc in step["tool_calls"]:
-                                st.write(f"- `{tc['name']}`")
-                                
-            with col2:
-                st.markdown("#### 2. 🕵️‍♂️ Критик")
-                if "Проблем не найдено" in result["critique"]:
-                    st.success("Проблем не найдено")
-                else:
-                    st.warning(result["critique"])
-                
-            with col3:
-                st.markdown("#### 3. 🩺 Корректор")
-                st.success(result["final"])
-                if result["changed"]: 
-                    st.caption("✅ Корректор улучшил ответ")
-                else: 
-                    st.caption("ℹ️ Ответ оставлен без изменений")
-
-            if use_judge:
-                st.write("---")
-                st.metric("Оценка судьи ⚖️", f"{result['judge']['score']}/10")
-                st.caption(f"*{result['judge']['reason']}*")
-
-            st.session_state.messages.append({"role": "assistant", "content": result["final"]})
+            # Сохраняем итоговый ответ И полный результат для истории
+            st.session_state.messages.append({
+                "role": "assistant", 
+                "content": result["final"],
+                "result": result
+            })
             st.rerun()
 
         except ConnectionError:
@@ -172,7 +165,7 @@ with tab2:
                 full_text = f"ДНЕВНИК ВЫГОРАНИЯ\nСитуация: {situation}\nМысль: {thought}\nИтог: {result['final']}"
                 st.download_button("📥 Скачать результат (.txt)", data=full_text, file_name="burnout_diary.txt")
             except ConnectionError:
-                st.warning("👋 Это демо-версия. Запустите локально с Ollama.")
+                st.warning("👋 Это демо-версия. Запустите локально с Ollama, чтобы увидеть анализ.")
             except Exception as e:
                 st.error(f"Ошибка: {e}")
 
@@ -201,8 +194,13 @@ with tab3:
                         "Корректор изменил": "Да" if res["changed"] else "Нет"
                     })
                 except Exception as e:
-                    st.error(f"Ошибка: {e}")
-                    break
+                    # Защита для облачной версии (когда нет Ollama)
+                    if "Connection" in str(e) or "Ollama" in str(e):
+                        st.warning("👋 В демо-версии (в облаке) недоступен запуск тестов, так как нет локальной нейросети. Тесты работают при локальном запуске с Ollama.")
+                        break
+                    else:
+                        st.error(f"Ошибка: {e}")
+                        break
                 progress.progress((i + 1) / len(test_questions))
             
             if results:
