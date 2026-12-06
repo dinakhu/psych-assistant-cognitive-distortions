@@ -2,3 +2,5 @@ streamlit
 requests
 pandas
 pypdf
+chromadb
+sentence-transformers
