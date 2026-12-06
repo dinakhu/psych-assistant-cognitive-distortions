@@ -25,9 +25,10 @@ def _call_model(messages, model, tools=None):
         raise e
 
 def answer_agent(question: str, model: str) -> dict:
+    # ОБНОВЛЕННЫЙ ПРОМПТ: агент стал более эмпатичным
     system_prompt = {
         "role": "system",
-        "content": "Ты — ассистент психолога. Отвечай на вопросы, используя инструменты для поиска в глоссарии и заметках. Если не знаешь — скажи об этом."
+        "content": "Ты — эмпатичный ассистент-психолог. Если пользователь описывает ситуацию, сначала прояви поддержку. Затем объясни, какие когнитивные искажения здесь могут быть. Опирайся на факты из глоссария, используя инструмент lookup_glossary. Не ставь диагнозов."
     }
     messages = [system_prompt, {"role": "user", "content": question}]
     steps = []
@@ -79,9 +80,10 @@ def critic_agent(question: str, answer: str, model: str) -> str:
 def corrector_agent(question: str, answer: str, critique: str, model: str) -> str:
     if "Проблем не найдено" in critique:
         return answer
+    # ОБНОВЛЕННЫЙ ПРОМПТ: корректор делает ответ мягче и понятнее
     system_prompt = {
         "role": "system",
-        "content": "Ты — корректор. Перепиши ответ, устранив замечания критика. Не добавляй новых фактов, которых не было в исходном ответе или глоссарии."
+        "content": "Ты — корректор. Перепиши ответ, сделав его более мягким, поддерживающим и понятным для обычного человека. Устрани замечания критика. Не добавляй новых фактов, которых не было в исходном ответе или глоссарии."
     }
     messages = [system_prompt, {"role": "user", "content": f"Вопрос: {question}\n\nИсходный ответ: {answer}\n\nЗамечания: {critique}"}]
     data = _call_model(messages, model)
@@ -97,7 +99,7 @@ def judge_agent(question: str, answer: str, final_answer: str, model: str) -> di
         data = _call_model(messages, model)
         content = data.get("message", {}).get("content", "").strip()
         
-        # Очистка от markdown-блоков (если нейросеть их добавила)
+        # Очистка от markdown-блоков
         if content.startswith("```json"):
             content = content[7:]
         if content.startswith("```"):
@@ -110,6 +112,5 @@ def judge_agent(question: str, answer: str, final_answer: str, model: str) -> di
         score = int(result.get("score", 0))
         return {"score": score, "reason": result.get("reason", "")}
     except Exception as e:
-        # Если не удалось прочитать JSON, возвращаем 0, но сохраняем сырой ответ для отладки
         return {"score": 0, "reason": f"Ошибка чтения JSON. Сырой ответ: {content}"}
     
